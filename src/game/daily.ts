@@ -1,6 +1,13 @@
 import type { Generation } from '../pokemon/generations'
 
-const dayMs = 86_400_000
+const millisecondsPerSecond = 1000
+const minuteSeconds = 60
+const hourSeconds = 60 * minuteSeconds
+const dayMs = 24 * hourSeconds * millisecondsPerSecond
+
+export function dailyRoundId(date: string): string {
+  return `daily:${date}`
+}
 
 export function utcDate(now = new Date()): string {
   return now.toISOString().slice(0, 10)
@@ -13,7 +20,9 @@ export function previousUtcDate(date: string): string {
 export function selectDailyTarget(generation: Generation, date: string): number {
   const ids = generation.pokemon.map(({ id }) => id).sort((a, b) => a - b)
 
-  if (!ids.length) throw new Error('No Pokémon available.')
+  if (!ids.length) {
+    throw new Error('No Pokémon available.')
+  }
 
   let hash = 2166136261
 
@@ -26,8 +35,11 @@ export function selectDailyTarget(generation: Generation, date: string): number 
 
 export function dailyCountdown(now = new Date()): string {
   const next = Date.parse(`${utcDate(now)}T00:00:00Z`) + dayMs
-  const seconds = Math.max(0, Math.ceil((next - now.getTime()) / 1000))
+  const seconds = Math.max(0, Math.ceil((next - now.getTime()) / millisecondsPerSecond))
 
-  return [Math.floor(seconds / 3600), Math.floor(seconds / 60) % 60, seconds % 60]
-    .map((value) => String(value).padStart(2, '0')).join(':')
+  return [
+    Math.floor(seconds / hourSeconds),
+    Math.floor(seconds / minuteSeconds) % minuteSeconds,
+    seconds % minuteSeconds,
+  ].map((value) => String(value).padStart(2, '0')).join(':')
 }

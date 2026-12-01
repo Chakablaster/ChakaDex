@@ -1,10 +1,18 @@
 import type { Pokemon } from '../pokemon/pokemon'
-import { createRound, loadRound, submitRoundGuess, giveUpRound, type RoundConfig, type RoundOutcome, type RoundState } from '../game/round'
-import { selectDailyTarget, utcDate } from '../game/daily'
+import { createRound, loadRound, submitRoundGuess, giveUpRound, roundOutcomes, type RoundConfig, type RoundOutcome, type RoundState } from '../game/round'
+import { dailyRoundId, selectDailyTarget, utcDate } from '../game/daily'
+import { dailyGenerationId, getGenerationScope, legacyGenerationId } from '../pokemon/generations'
+import { legacyAttemptLimit } from '../game/config'
+
+const legacyVersion = 1
+const saveVersion = 2
+const storagePrefix = 'chakadex'
 
 export type SavedRound = {
   id: string
   date: string | null
+  generationId: number
+  attemptLimit: number | null
   target: Pokemon
   guesses: Pokemon[]
   status: 'playing' | RoundOutcome
@@ -16,17 +24,21 @@ export type CompletedRound = SavedRound & {
 }
 
 type GameSave = {
-  version: 1
+  version: typeof saveVersion
   active: SavedRound | null
   results: CompletedRound[]
 }
 
 function storageKey(config: RoundConfig): string {
-  return `chakadex:${config.mode}:${config.generation.id}`
+  return `${storagePrefix}:${config.mode}`
 }
 
 function emptySave(): GameSave {
-  return { version: 1, active: null, results: [] }
+  return {
+    version: saveVersion,
+    active: null,
+    results: [],
+  }
 }
 
 function isRecord(value: unknown): value is Record<string, unknown> {
@@ -53,9 +65,20 @@ function isPokemon(value: unknown): value is Pokemon {
     value.types.every((type) => typeof type === 'string')
 }
 
+function scopedConfig(config: RoundConfig, id: number, attemptLimit: number | null): RoundConfig {
+  return {
+    ...config,
+    generation: getGenerationScope(config.generation, id),
+    attemptLimit,
+  }
+}
+
 export function restoreRound(config: RoundConfig, saved: SavedRound): RoundState | null {
   try {
-    let round = loadRound(createRound(config), saved.target)
+    let round = loadRound(
+      createRound(scopedConfig(config, saved.generationId, saved.attemptLimit)),
+      saved.target,
+    )
 
     for (const pokemon of saved.guesses) {
       const result = submitRoundGuess(round, pokemon)
@@ -75,49 +98,87 @@ export function restoreRound(config: RoundConfig, saved: SavedRound): RoundState
   }
 }
 
-function isSavedRound(value: unknown, config: RoundConfig): value is SavedRound {
+function parseRound(value: unknown, config: RoundConfig, legacy: boolean): SavedRound | null {
+  if (!isRecord(value)) return null
+
+  const generationId = legacy ? legacyGenerationId : value.generationId
+  const attemptLimit = legacy ? legacyAttemptLimit : value.attemptLimit
+  const { id, date, target, guesses, status } = value
+
   if (
-    !isRecord(value) ||
-    typeof value.id !== 'string' ||
-    !value.id ||
-    !isPokemon(value.target) ||
-    !Array.isArray(value.guesses) ||
-    !value.guesses.every(isPokemon) ||
-    (value.status !== 'playing' &&
-      value.status !== 'won' &&
-      value.status !== 'lost' &&
-      value.status !== 'gaveUp')
-  ) return false
+    typeof id !== 'string' ||
+    !id ||
+    typeof generationId !== 'number' ||
+    !Number.isSafeInteger(generationId) ||
+    (attemptLimit !== null &&
+      (typeof attemptLimit !== 'number' ||
+        !Number.isSafeInteger(attemptLimit) ||
+        attemptLimit < 1)) ||
+    !isPokemon(target) ||
+    !Array.isArray(guesses) ||
+    !guesses.every(isPokemon) ||
+    (status !== 'playing' && !roundOutcomes.some((outcome) => outcome === status))
+  ) return null
 
   if (config.mode === 'daily') {
     if (
-      typeof value.date !== 'string' ||
-      !/^\d{4}-\d{2}-\d{2}$/.test(value.date) ||
-      !Number.isFinite(Date.parse(value.date)) ||
-      utcDate(new Date(value.date)) !== value.date ||
-      value.id !== `daily:${value.date}` ||
-      value.target.id !== selectDailyTarget(config.generation, value.date)
-    ) return false
-  } else if (value.date !== null) {
-    return false
+      typeof date !== 'string' ||
+      !/^\d{4}-\d{2}-\d{2}$/.test(date) ||
+      !Number.isFinite(Date.parse(date)) ||
+      utcDate(new Date(date)) !== date ||
+      id !== dailyRoundId(date) ||
+      generationId !== dailyGenerationId(date)
+    ) return null
+  } else if (date !== null) {
+    return null
   }
 
-  return restoreRound(config, value as SavedRound) !== null
+  const saved: SavedRound = {
+    id,
+    date: date as string | null,
+    generationId,
+    attemptLimit,
+    target,
+    guesses,
+    status: status as SavedRound['status'],
+  }
+
+  const restored = restoreRound(config, saved)
+
+  if (!restored) return null
+
+  if (saved.date !== null && target.id !== selectDailyTarget(restored.config.generation, saved.date)) {
+    return null
+  }
+
+  return saved
 }
 
-function isCompletedRound(value: unknown, config: RoundConfig): value is CompletedRound {
-  if (!isRecord(value) || typeof value.completedAt !== 'string') return false
+function parseCompleted(value: unknown, config: RoundConfig, legacy: boolean): CompletedRound | null {
+  if (
+    !isRecord(value) ||
+    typeof value.completedAt !== 'string' ||
+    !Number.isFinite(Date.parse(value.completedAt))
+  ) return null
 
-  const completedAt = value.completedAt
+  const saved = parseRound(value, config, legacy)
 
-  return isSavedRound(value, config) &&
-    value.status !== 'playing' &&
-    Number.isFinite(Date.parse(completedAt)) &&
-    (value.date === null || utcDate(new Date(completedAt)) === value.date)
+  if (
+    !saved ||
+    saved.status === 'playing' ||
+    (saved.date !== null && utcDate(new Date(value.completedAt)) !== saved.date)
+  ) return null
+
+  return {
+    ...saved,
+    status: saved.status,
+    completedAt: value.completedAt,
+  }
 }
 
 export function readGameSave(config: RoundConfig): GameSave {
-  const raw = localStorage.getItem(storageKey(config))
+  const current = localStorage.getItem(storageKey(config))
+  const raw = current ?? localStorage.getItem(`${storageKey(config)}:${legacyGenerationId}`)
 
   if (!raw) return emptySave()
 
@@ -131,25 +192,31 @@ export function readGameSave(config: RoundConfig): GameSave {
 
   if (!isRecord(data)) return emptySave()
 
-  if (data.version !== 1) {
+  const legacy = current === null && data.version === legacyVersion
+
+  if (!legacy && data.version !== saveVersion) {
     throw new Error('Saved game format is not supported.')
   }
 
   const results = Array.isArray(data.results)
-    ? data.results.filter((value): value is CompletedRound => isCompletedRound(value, config))
+    ? data.results
+        .map((value) => parseCompleted(value, config, legacy))
+        .filter((value): value is CompletedRound => value !== null)
     : []
 
   const uniqueResults = [...new Map(results.map((result) => [result.id, result])).values()]
+  const candidate = parseRound(data.active, config, legacy)
 
-  const candidate = data.active
-
-  const active = isSavedRound(candidate, config) &&
-    candidate.status === 'playing' &&
+  const active = candidate?.status === 'playing' &&
     !uniqueResults.some((result) => result.id === candidate.id)
       ? candidate
       : null
 
-  return { version: 1, active, results: uniqueResults }
+  return {
+    version: saveVersion,
+    active,
+    results: uniqueResults,
+  }
 }
 
 export function resumeGame(config: RoundConfig, date: string | null) {
@@ -161,16 +228,17 @@ export function resumeGame(config: RoundConfig, date: string | null) {
       (save.active?.date === date ? save.active : null)
     : save.active ?? last
 
+  const restored = saved ? restoreRound(config, saved) : null
+  const id = date === null ? config.generation.id : dailyGenerationId(date)
+
   return {
-    round: saved
-      ? restoreRound(config, saved) ?? createRound(config)
-      : createRound(config),
-    id: saved?.id ?? null,
+    round: restored ?? createRound(scopedConfig(config, id, config.attemptLimit)),
+    id: restored && saved ? saved.id : null,
     previousId: last?.target.id,
   }
 }
 
-export function persistRound(round: RoundState, id: string, date: string | null): void {
+export function persistRound(config: RoundConfig, round: RoundState, id: string, date: string | null): void {
   if (!round.target) {
     throw new Error('Cannot save an unloaded round.')
   }
@@ -181,7 +249,7 @@ export function persistRound(round: RoundState, id: string, date: string | null)
     throw new Error('This daily challenge has ended.')
   }
 
-  const save = readGameSave(round.config)
+  const save = readGameSave(config)
 
   if (save.results.some((result) => result.id === id)) {
     throw new Error('This round is already completed.')
@@ -194,6 +262,8 @@ export function persistRound(round: RoundState, id: string, date: string | null)
   const saved: SavedRound = {
     id,
     date,
+    generationId: round.config.generation.id,
+    attemptLimit: round.config.attemptLimit,
     target: round.target,
     guesses: round.history.map(({ pokemon }) => pokemon).reverse(),
     status: round.status,
@@ -211,5 +281,5 @@ export function persistRound(round: RoundState, id: string, date: string | null)
     })
   }
 
-  localStorage.setItem(storageKey(round.config), JSON.stringify(save))
+  localStorage.setItem(storageKey(config), JSON.stringify(save))
 }
