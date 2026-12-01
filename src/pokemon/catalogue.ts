@@ -1,10 +1,14 @@
 export type PokemonEntry = {
   id: number
   name: string
+  generationId: number
+  sprite: string
 }
 
 export function normalizePokemonName(value: string): string {
   return value.trim().toLowerCase()
+    .normalize('NFKD')
+    .replace(/\p{M}/gu, '')
     .replace(/♀/g, '-f')
     .replace(/♂/g, '-m')
     .replace(/[.'’]/g, '')

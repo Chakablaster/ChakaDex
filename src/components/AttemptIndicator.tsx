@@ -9,11 +9,11 @@ function AttemptIndicator({ attempts, limit }: AttemptIndicatorProps) {
   return (
     <div className="mb-2 shrink-0 sm:mb-3">
       <div className="flex items-center justify-between gap-3">
-        <span className="text-sm font-medium text-slate-300">
+        <span className="text-sm font-medium text-secondary">
           Attempts remaining
         </span>
 
-        <span className="shrink-0 text-sm font-semibold tabular-nums text-white">
+        <span className="shrink-0 text-sm font-semibold tabular-nums text-secondary">
           {remaining} / {limit}
         </span>
       </div>
@@ -23,7 +23,7 @@ function AttemptIndicator({ attempts, limit }: AttemptIndicatorProps) {
           <div
             key={index}
             className={`h-1.5 min-w-0 flex-1 rounded-full transition-colors ${
-              index < remaining ? 'bg-blue-600' : 'bg-slate-700'
+              index < remaining ? 'bg-accent' : 'bg-line'
             }`}
           />
         ))}

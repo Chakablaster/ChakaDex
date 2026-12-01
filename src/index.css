@@ -1,5 +1,22 @@
 @import "tailwindcss";
 
+@theme static {
+  --color-primary: #242329;
+  --color-secondary: #BECFD4;
+  --color-accent: #DF855D;
+
+  --color-success: #6EE7B7;
+  --color-danger: #F87171;
+
+  --color-accent-text: color-mix(in srgb, var(--color-accent), var(--color-secondary));
+  --color-danger-text: color-mix(in srgb, var(--color-danger), var(--color-secondary));
+
+  --color-surface: color-mix(in srgb, var(--color-primary) 90%, var(--color-secondary));
+  --color-field: color-mix(in srgb, var(--color-primary) 82%, var(--color-secondary));
+  --color-line: color-mix(in srgb, var(--color-primary) 65%, var(--color-secondary));
+  --color-muted: color-mix(in srgb, var(--color-secondary) 80%, var(--color-primary));
+}
+
 @custom-variant compact (@media (max-height: 650px));
 
 @layer base {
@@ -7,12 +24,17 @@
     height: 100%;
     overflow: hidden;
   }
+
+  body {
+    background: var(--color-primary);
+    color: var(--color-secondary);
+  }
 }
 
 @layer utilities {
   .custom-scrollbar {
     scrollbar-width: thin;
-    scrollbar-color: #475569 transparent;
+    scrollbar-color: var(--color-line) transparent;
   }
 
   .game-sprite {

@@ -1,16 +1,18 @@
-import { useEffect, useState } from 'react'
+import { useEffect, useMemo, useState } from 'react'
 import { BrowserRouter, Navigate, Route, Routes } from 'react-router'
 import Navigation from './components/Navigation'
+import Footer from './components/Footer'
 import StatusPanel from './components/StatusPanel'
 import Classic from './pages/Classic'
 import Daily from './pages/Daily'
 import Statistics from './pages/Statistics'
-import { supportedGenerationIds, type Generation } from './pokemon/generations'
-import { getGeneration } from './pokemon/pokeApi'
+import Disclaimer from './pages/Disclaimer'
+import type { Generation } from './pokemon/generations'
+import { getSupportedGeneration } from './pokemon/pokeApi'
 import type { RoundConfig } from './game/round'
 import { utcDate } from './game/daily'
-
-const attemptLimit = 5
+import { attemptLimit, clockTickMs } from './game/config'
+import { routes, disclaimerPath } from './routes'
 
 function App() {
   const [generation, setGeneration] = useState<Generation | null>(null)
@@ -18,14 +20,12 @@ function App() {
   const [request, setRequest] = useState(0)
   const [date, setDate] = useState(utcDate)
 
-  const generationId = supportedGenerationIds[0]
-
   useEffect(() => {
     let active = true
 
     async function loadGeneration() {
       try {
-        const data = await getGeneration(generationId)
+        const data = await getSupportedGeneration()
 
         if (active) setGeneration(data)
       } catch (error: unknown) {
@@ -40,12 +40,11 @@ function App() {
     return () => {
       active = false
     }
-  }, [generationId, request])
+  }, [request])
 
   useEffect(() => {
     const update = () => setDate(utcDate())
-
-    const timer = window.setInterval(update, 1000)
+    const timer = window.setInterval(update, clockTickMs)
 
     window.addEventListener('focus', update)
 
@@ -55,55 +54,62 @@ function App() {
     }
   }, [])
 
-  const classic: RoundConfig | null = generation
+  const classic = useMemo<RoundConfig | null>(() => generation
     ? { mode: 'classic', generation, attemptLimit }
-    : null
+    : null, [generation])
 
-  const daily: RoundConfig | null = generation
+  const daily = useMemo<RoundConfig | null>(() => generation
     ? { mode: 'daily', generation, attemptLimit }
-    : null
+    : null, [generation])
+
+  const unavailable = error ? (
+    <StatusPanel
+      title="Unable to start ChakaDex"
+      message={error}
+      onRetry={() => {
+        setError('')
+        setRequest((value) => value + 1)
+      }}
+    />
+  ) : (
+    <StatusPanel title="Loading Pokémon catalogue" loading />
+  )
 
   return (
     <BrowserRouter>
-      <main className="flex h-dvh min-h-0 flex-col overflow-hidden bg-slate-950 px-3 py-2 text-white sm:px-6 sm:py-3 compact:py-1.5">
+      <main className="flex h-dvh min-h-0 flex-col overflow-hidden bg-primary px-3 py-2 text-secondary sm:px-6 sm:py-3 compact:py-1.5">
         <Navigation />
 
         <div className="flex min-h-0 flex-1 flex-col">
-          {error ? (
-            <StatusPanel
-              title="Unable to start ChakaDex"
-              message={error}
-              onRetry={() => {
-                setError('')
-                setRequest((value) => value + 1)
-              }}
+          <Routes>
+            <Route
+              path={routes.classic.path}
+              element={!error && classic ? <Classic config={classic} /> : unavailable}
             />
-          ) : classic && daily ? (
-            <Routes>
-              <Route
-                path="/"
-                element={<Classic config={classic} />}
-              />
 
-              <Route
-                path="/daily"
-                element={<Daily config={daily} date={date} />}
-              />
+            <Route
+              path={routes.daily.path}
+              element={!error && daily ? <Daily config={daily} date={date} /> : unavailable}
+            />
 
-              <Route
-                path="/statistics"
-                element={<Statistics classic={classic} daily={daily} date={date} />}
-              />
+            <Route
+              path={routes.statistics.path}
+              element={!error && classic && daily ? <Statistics classic={classic} daily={daily} date={date} /> : unavailable}
+            />
 
-              <Route
-                path="*"
-                element={<Navigate to="/" replace />}
-              />
-            </Routes>
-          ) : (
-            <StatusPanel title="Loading Pokémon catalogue" loading />
-          )}
+            <Route
+              path={disclaimerPath}
+              element={<Disclaimer />}
+            />
+
+            <Route
+              path="*"
+              element={<Navigate to={routes.classic.path} replace />}
+            />
+          </Routes>
         </div>
+
+        <Footer />
       </main>
     </BrowserRouter>
   )
