@@ -1,4 +1,4 @@
-import type { GuessResult } from '../utils/comparePokemon'
+import type { GuessResult } from '../pokemon/comparePokemon'
 import GuessResultCard from './GuessResultCard'
 
 type GuessHistoryProps = {
@@ -6,19 +6,21 @@ type GuessHistoryProps = {
 }
 
 function GuessHistory({ guessHistory }: GuessHistoryProps) {
-  if (guessHistory.length === 0) {
-    return null
-  }
+  if (!guessHistory.length) return null
 
   return (
-    <div className="mt-6 space-y-4">
+    <section
+      aria-label="Guess history"
+      tabIndex={0}
+      className="custom-scrollbar mx-auto min-h-0 w-full max-w-6xl flex-1 space-y-2 overflow-x-hidden overflow-y-auto overscroll-contain pr-1 sm:space-y-3"
+    >
       {guessHistory.map((guessResult) => (
         <GuessResultCard
           key={guessResult.pokemon.id}
           guessResult={guessResult}
         />
       ))}
-    </div>
+    </section>
   )
 }
 
