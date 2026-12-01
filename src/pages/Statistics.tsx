@@ -4,26 +4,14 @@ import { readGameSave, type CompletedRound } from '../storage/gameStorage'
 import { calculateStatistics } from '../statistics/results'
 import StatusPanel from '../components/StatusPanel'
 import { formatDate } from '../formatDate'
+import { gameModes } from '../game/config'
+import { routes } from '../routes'
+import { outcomeStyles } from '../components/outcomes'
 
 type StatisticsProps = {
   classic: RoundConfig
   daily: RoundConfig
   date: string
-}
-
-const outcomeStyles = {
-  won: {
-    label: 'Won',
-    tone: 'bg-emerald-500/10 text-emerald-300',
-  },
-  lost: {
-    label: 'Lost',
-    tone: 'bg-rose-500/10 text-rose-300',
-  },
-  gaveUp: {
-    label: 'Surrendered',
-    tone: 'bg-slate-700 text-slate-200',
-  },
 }
 
 function Statistics({ classic, daily, date }: StatisticsProps) {
@@ -61,20 +49,20 @@ function Statistics({ classic, daily, date }: StatisticsProps) {
 
   return (
     <section className="mx-auto flex min-h-0 w-full max-w-3xl flex-1 flex-col gap-2 sm:gap-3 compact:gap-1.5">
-      <div className="grid shrink-0 grid-cols-2 gap-1.5 rounded-xl border border-slate-800 bg-slate-900 p-1.5 compact:p-1">
-        {(['classic', 'daily'] as const).map((item) => (
+      <div className="flex shrink-0 gap-1.5 rounded-xl border border-line bg-surface p-1.5 compact:p-1">
+        {gameModes.map((item) => (
           <button
             key={item}
             type="button"
             aria-pressed={mode === item}
             onClick={() => setMode(item)}
-            className={`rounded-lg px-3 py-1.5 text-sm font-semibold capitalize compact:py-1 ${
+            className={`min-w-0 flex-1 rounded-lg px-3 py-1.5 text-sm font-semibold capitalize compact:py-1 ${
               mode === item
-                ? 'bg-blue-600 text-white'
-                : 'text-slate-400 hover:bg-slate-800'
+                ? 'bg-accent text-primary'
+                : 'text-muted hover:bg-field'
             }`}
           >
-            {item}
+            {routes[item].label}
           </button>
         ))}
       </div>
@@ -83,9 +71,9 @@ function Statistics({ classic, daily, date }: StatisticsProps) {
         {metrics.map(([label, value]) => (
           <div
             key={label}
-            className="min-w-0 rounded-xl border border-slate-800 bg-slate-900 px-2 py-1.5 sm:px-3 sm:py-2 compact:py-1"
+            className="min-w-0 rounded-xl border border-line bg-surface px-2 py-1.5 sm:px-3 sm:py-2 compact:py-1"
           >
-            <p className="text-xs leading-tight text-slate-400 sm:text-sm">
+            <p className="text-xs leading-tight text-muted sm:text-sm">
               {label}
             </p>
 
@@ -96,7 +84,7 @@ function Statistics({ classic, daily, date }: StatisticsProps) {
         ))}
       </div>
 
-      <div className="shrink-0 rounded-xl border border-slate-800 bg-slate-900 p-2.5 sm:p-3 compact:p-2">
+      <div className="shrink-0 rounded-xl border border-line bg-surface p-2.5 sm:p-3 compact:p-2">
         <h2 className="mb-1.5 text-sm font-semibold compact:mb-1">
           Guess distribution
         </h2>
@@ -107,16 +95,16 @@ function Statistics({ classic, daily, date }: StatisticsProps) {
               key={index}
               className="flex items-center gap-2 text-xs tabular-nums compact:leading-none"
             >
-              <span className="w-4 text-slate-400">
+              <span className="w-4 text-muted">
                 {index + 1}
               </span>
 
               <div
                 aria-hidden="true"
-                className="h-3 min-w-0 flex-1 overflow-hidden rounded bg-slate-800 compact:h-2.5"
+                className="h-3 min-w-0 flex-1 compact:h-2.5 overflow-hidden rounded bg-field"
               >
                 <div
-                  className="h-full rounded bg-blue-600"
+                  className="h-full rounded bg-accent"
                   style={{ width: `${count / max * 100}%` }}
                 />
               </div>
@@ -129,7 +117,7 @@ function Statistics({ classic, daily, date }: StatisticsProps) {
         </div>
       </div>
 
-      <div className="flex min-h-0 flex-1 flex-col rounded-xl border border-slate-800 bg-slate-900 p-2.5 sm:p-3 compact:p-2">
+      <div className="flex min-h-0 flex-1 flex-col rounded-xl border border-line bg-surface p-2.5 sm:p-3 compact:p-2">
         <h2 className="mb-1.5 shrink-0 text-sm font-semibold">
           Game history
         </h2>
@@ -141,17 +129,17 @@ function Statistics({ classic, daily, date }: StatisticsProps) {
           className="custom-scrollbar min-h-0 flex-1 overflow-x-hidden overflow-y-auto overscroll-contain pr-1"
         >
           {!results.length ? (
-            <div className="flex min-h-full flex-col items-center justify-center rounded-lg border border-dashed border-slate-700 px-2 py-1 text-center">
+            <div className="flex min-h-full flex-col items-center justify-center rounded-lg border border-dashed border-line px-2 py-1 text-center">
               <p className="text-sm font-semibold">
                 No completed games yet
               </p>
 
-              <p className="mt-0.5 text-xs text-slate-400">
+              <p className="mt-0.5 text-xs text-muted">
                 Your completed {mode} rounds will appear here.
               </p>
             </div>
           ) : (
-            <div className="divide-y divide-slate-800">
+            <div className="divide-y divide-line">
               {[...results].reverse().map((result) => (
                 <div
                   key={result.id}
@@ -171,19 +159,19 @@ function Statistics({ classic, daily, date }: StatisticsProps) {
 
                     <time
                       dateTime={result.date ?? result.completedAt}
-                      className="block text-xs text-slate-400 sm:text-sm"
+                      className="block text-xs text-muted sm:text-sm"
                     >
                       {formatDate(result.date ?? result.completedAt)}
                     </time>
                   </div>
 
-                  <span className="shrink-0 text-xs tabular-nums text-slate-300 sm:text-sm">
+                  <span className="shrink-0 text-xs tabular-nums text-secondary sm:text-sm">
                     {result.guesses.length}
-                    {config.attemptLimit !== null ? `/${config.attemptLimit}` : ''}
+                    {result.attemptLimit !== null ? `/${result.attemptLimit}` : ''}
                   </span>
 
                   <span
-                    className={`shrink-0 rounded-full px-2 py-1 text-xs font-medium ${outcomeStyles[result.status].tone}`}
+                    className={`shrink-0 rounded-full border px-2 py-1 text-xs font-medium ${outcomeStyles[result.status].tone}`}
                   >
                     {outcomeStyles[result.status].label}
                   </span>
