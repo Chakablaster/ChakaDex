@@ -1,1 +1,21 @@
 @import "tailwindcss";
+
+@custom-variant compact (@media (max-height: 650px));
+
+@layer base {
+  html, body, #root {
+    height: 100%;
+    overflow: hidden;
+  }
+}
+
+@layer utilities {
+  .custom-scrollbar {
+    scrollbar-width: thin;
+    scrollbar-color: #475569 transparent;
+  }
+
+  .game-sprite {
+    image-rendering: pixelated;
+  }
+}

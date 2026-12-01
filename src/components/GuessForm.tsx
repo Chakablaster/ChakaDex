@@ -1,36 +1,57 @@
-import type React from 'react'
+import { useState } from 'react'
+import type { SubmitEvent } from 'react'
+import type { PokemonEntry } from '../pokemon/catalogue'
+import Dropdown from './Dropdown'
 
 type GuessFormProps = {
   guess: string
+  catalogue: readonly PokemonEntry[]
   onGuessChange: (guess: string) => void
-  onSubmit: (event: React.SubmitEvent<HTMLFormElement>) => void
+  onSubmit: (event: SubmitEvent<HTMLFormElement>) => void
+  onGiveUp?: () => void
   disabled: boolean
 }
 
-function GuessForm({
-  guess,
-  onGuessChange,
-  onSubmit,
-  disabled,
-}: GuessFormProps) {
+function GuessForm({ guess, catalogue, onGuessChange, onSubmit, onGiveUp, disabled }: GuessFormProps) {
+  const [open, setOpen] = useState(false)
+
   return (
-    <form onSubmit={onSubmit} className="mt-6 flex gap-3">
-      <input
-        type="text"
+    <form
+      className="mt-2 flex w-full shrink-0 items-start gap-2 sm:mt-3 sm:gap-3"
+      onSubmit={(event) => {
+        setOpen(false)
+        onSubmit(event)
+      }}
+    >
+      <Dropdown
         value={guess}
-        onChange={(event) => onGuessChange(event.target.value)}
-        placeholder="Enter a Pokémon name"
+        catalogue={catalogue}
+        open={open}
         disabled={disabled}
-        className="flex-1 rounded-lg bg-slate-800 px-4 py-3 outline-none disabled:cursor-not-allowed disabled:opacity-60"
+        onChange={onGuessChange}
+        onOpenChange={setOpen}
       />
 
       <button
         type="submit"
         disabled={disabled}
-        className="rounded-lg bg-blue-600 px-5 py-3 font-semibold disabled:cursor-not-allowed disabled:opacity-60"
+        className="min-h-12 shrink-0 rounded-lg bg-blue-600 px-2 py-3 text-xs font-semibold transition-colors hover:bg-blue-500 disabled:cursor-not-allowed disabled:opacity-60 sm:px-5 sm:text-base"
       >
         Guess
       </button>
+
+      {onGiveUp && (
+        <button
+          type="button"
+          onClick={() => {
+            setOpen(false)
+            onGiveUp()
+          }}
+          className="min-h-12 shrink-0 rounded-lg bg-red-700 px-2 py-3 text-xs font-semibold text-white transition-colors hover:bg-red-600 sm:px-5 sm:text-base"
+        >
+          Give Up
+        </button>
+      )}
     </form>
   )
 }

@@ -1,4 +1,4 @@
-import type { Pokemon } from '../types/pokemon'
+import type { Pokemon } from '../pokemon/pokemon'
 
 type PokemonSilhouetteProps = {
   pokemon: Pokemon
@@ -7,13 +7,15 @@ type PokemonSilhouetteProps = {
 
 function PokemonSilhouette({ pokemon, revealed }: PokemonSilhouetteProps) {
   return (
-    <img
-      src={pokemon.image}
-      alt={revealed ? pokemon.name : 'Hidden Pokémon silhouette'}
-      className={`mx-auto h-64 w-64 transition ${
-        revealed ? '' : 'brightness-0'
-      }`}
-    />
+    <div className="mx-auto flex max-h-64 min-h-0 w-full max-w-64 flex-1 items-center justify-center">
+      <img
+        src={pokemon.image}
+        alt={revealed ? pokemon.name : 'Hidden Pokémon silhouette'}
+        className={`h-full min-h-0 w-full object-contain transition ${
+          revealed ? '' : 'brightness-0'
+        }`}
+      />
+    </div>
   )
 }
 
