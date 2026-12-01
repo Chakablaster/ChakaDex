@@ -1,9 +1,9 @@
 import { useEffect, useRef, useState } from 'react'
-import { getPokemon } from '../pokemon/pokeApi'
+import { getPokemon, getCataloguePokemon } from '../pokemon/pokeApi'
 import { findPokemon, normalizePokemonName } from '../pokemon/catalogue'
 import { createRound, loadRound, failRound, submitRoundGuess, giveUpRound, isRoundComplete, type RoundConfig, type RoundState } from './round'
 import { selectRandomTarget } from './targetSelection'
-import { selectDailyTarget, utcDate } from './daily'
+import { dailyRoundId, selectDailyTarget, utcDate } from './daily'
 import { persistRound, resumeGame } from '../storage/gameStorage'
 
 function initialize(config: RoundConfig, date: string | null) {
@@ -46,14 +46,20 @@ export function useGame(config: RoundConfig, date: string | null = null) {
           ? selectRandomTarget(round.config.generation, previousTarget.current)
           : selectDailyTarget(round.config.generation, date)
 
-        const pokemon = await getPokemon(id)
+        const entry = round.config.generation.pokemon.find((pokemon) => pokemon.id === id)
+
+        if (!entry) {
+          throw new Error('Target is not available in this game.')
+        }
+
+        const pokemon = await getCataloguePokemon(entry)
 
         if (!active || (date !== null && date !== utcDate())) return
 
         const next = loadRound(round, pokemon)
-        const key = date === null ? crypto.randomUUID() : `daily:${date}`
+        const key = date === null ? crypto.randomUUID() : dailyRoundId(date)
 
-        persistRound(next, key, date)
+        persistRound(config, next, key, date)
 
         roundId.current = key
         setRound(next)
@@ -70,7 +76,7 @@ export function useGame(config: RoundConfig, date: string | null = null) {
     return () => {
       active = false
     }
-  }, [round, date])
+  }, [round, date, config])
 
   useEffect(() => () => {
     pendingGuess.current = null
@@ -81,7 +87,7 @@ export function useGame(config: RoundConfig, date: string | null = null) {
       throw new Error('Round has not been initialized.')
     }
 
-    persistRound(next, roundId.current, date)
+    persistRound(config, next, roundId.current, date)
     setRound(next)
   }
 
@@ -140,7 +146,7 @@ export function useGame(config: RoundConfig, date: string | null = null) {
 
     try {
       const entry = findPokemon(round.config.generation.pokemon, name)
-      const pokemon = await getPokemon(entry?.id ?? name)
+      const pokemon = entry ? await getCataloguePokemon(entry) : await getPokemon(name)
 
       if (
         pendingGuess.current !== requestId ||

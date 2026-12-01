@@ -9,6 +9,11 @@ export function calculateStatistics(results: readonly CompletedRound[], mode: Ga
       : a.completedAt.localeCompare(b.completedAt),
   )
 
+  const distributionLength = ordered.reduce(
+    (max, result) => Math.max(max, result.attemptLimit ?? result.guesses.length),
+    attemptLimit ?? 0,
+  )
+
   const wins = ordered.filter((result) => result.status === 'won')
 
   let streak = 0
@@ -55,10 +60,7 @@ export function calculateStatistics(results: readonly CompletedRound[], mode: Ga
       ? wins.reduce((sum, result) => sum + result.guesses.length, 0) / wins.length
       : null,
     distribution: Array.from(
-      {
-        length: attemptLimit ??
-          wins.reduce((max, result) => Math.max(max, result.guesses.length), 0),
-      },
+      { length: distributionLength },
       (_, index) => wins.filter((result) => result.guesses.length === index + 1).length,
     ),
   }

@@ -35,7 +35,7 @@ function GuessForm({ guess, catalogue, onGuessChange, onSubmit, onGiveUp, disabl
       <button
         type="submit"
         disabled={disabled}
-        className="min-h-12 shrink-0 rounded-lg bg-blue-600 px-2 py-3 text-xs font-semibold transition-colors hover:bg-blue-500 disabled:cursor-not-allowed disabled:opacity-60 sm:px-5 sm:text-base"
+        className="min-h-12 shrink-0 rounded-lg bg-accent px-2 py-3 text-xs font-semibold text-primary transition-colors hover:bg-accent/85 disabled:cursor-not-allowed disabled:opacity-60 sm:px-5 sm:text-base"
       >
         Guess
       </button>
@@ -47,7 +47,7 @@ function GuessForm({ guess, catalogue, onGuessChange, onSubmit, onGiveUp, disabl
             setOpen(false)
             onGiveUp()
           }}
-          className="min-h-12 shrink-0 rounded-lg bg-red-700 px-2 py-3 text-xs font-semibold text-white transition-colors hover:bg-red-600 sm:px-5 sm:text-base"
+          className="min-h-12 shrink-0 rounded-lg bg-danger px-2 py-3 text-xs font-semibold text-primary transition-colors hover:bg-danger/85 sm:px-5 sm:text-base"
         >
           Give Up
         </button>

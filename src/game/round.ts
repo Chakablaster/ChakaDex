@@ -1,10 +1,13 @@
 import type { Pokemon } from '../pokemon/pokemon'
 import { comparePokemon, type GuessResult } from '../pokemon/comparePokemon'
 import { belongsToGeneration, type Generation } from '../pokemon/generations'
+import type { GameMode } from './config'
 
-export type GameMode = 'classic' | 'daily'
+export type { GameMode } from './config'
 
-export type RoundOutcome = 'won' | 'lost' | 'gaveUp'
+export const roundOutcomes = ['won', 'lost', 'gaveUp'] as const
+
+export type RoundOutcome = typeof roundOutcomes[number]
 
 export type RoundConfig = {
   mode: GameMode
@@ -111,7 +114,5 @@ export function giveUpRound(round: RoundState): RoundState {
 }
 
 export function isRoundComplete(round: RoundState): boolean {
-  return round.status === 'won'
-    || round.status === 'lost'
-    || round.status === 'gaveUp'
+  return roundOutcomes.some((outcome) => outcome === round.status)
 }
