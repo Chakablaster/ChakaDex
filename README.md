@@ -1,73 +1,54 @@
-# React + TypeScript + Vite
+# ChakaDex
 
-This template provides a minimal setup to get React working in Vite with HMR and some ESLint rules.
+ChakaDex is an unofficial Pokémon guessing game that challenges players to identify Pokémon through silhouettes, comparison feedback and progressive hints.
 
-Currently, two official plugins are available:
+**Play:** [chakadex.vercel.app](https://chakadex.vercel.app/)
 
-- [@vitejs/plugin-react](https://github.com/vitejs/vite-plugin-react/blob/main/packages/plugin-react) uses [Oxc](https://oxc.rs)
-- [@vitejs/plugin-react-swc](https://github.com/vitejs/vite-plugin-react/blob/main/packages/plugin-react-swc) uses [SWC](https://swc.rs/)
+## Features
 
-## React Compiler
+- Pokémon from Generations I–V.
+- Classic and Daily game modes.
+- Five attempts per round.
+- Pokémon name autocomplete with sprites.
+- Pokédex number, height, weight and type comparisons.
+- Progressive colour and generation hints.
+- Persistent gameplay progress and game history.
+- Performance statistics and win streaks.
+- Responsive desktop and mobile interface.
 
-The React Compiler is not enabled on this template because of its impact on dev & build performances. To add it, see [this documentation](https://react.dev/learn/react-compiler/installation).
+## Technology Stack
 
-## Expanding the ESLint configuration
+| Technology | Purpose |
+|---|---|
+| React | User interface |
+| TypeScript | Type safety |
+| Vite | Development tooling |
+| Tailwind CSS | Styling |
+| React Router | Application navigation |
+| PokéAPI | Pokémon data and artwork |
+| Local Storage | Gameplay persistence |
+| Vercel | Hosting and deployment |
 
-If you are developing a production application, we recommend updating the configuration to enable type-aware lint rules:
+## Attribution
 
-```js
-export default defineConfig([
-  globalIgnores(['dist']),
-  {
-    files: ['**/*.{ts,tsx}'],
-    extends: [
-      // Other configs...
+Pokémon data and visual assets are retrieved through [PokéAPI](https://pokeapi.co/) and the [PokéAPI sprites repository](https://github.com/PokeAPI/sprites).
 
-      // Remove tseslint.configs.recommended and replace with this
-      tseslint.configs.recommendedTypeChecked,
-      // Alternatively, use this for stricter rules
-      tseslint.configs.strictTypeChecked,
-      // Optionally, add this for stylistic rules
-      tseslint.configs.stylisticTypeChecked,
+## Disclaimer
 
-      // Other configs...
-    ],
-    languageOptions: {
-      parserOptions: {
-        project: ['./tsconfig.node.json', './tsconfig.app.json'],
-        tsconfigRootDir: import.meta.dirname,
-      },
-      // other options...
-    },
-  },
-])
-```
+ChakaDex is an independent, unofficial, non-commercial fan project created for educational and entertainment purposes.
 
-You can also install [eslint-plugin-react-x](https://github.com/Rel1cx/eslint-react/tree/main/packages/plugins/eslint-plugin-react-x) and [eslint-plugin-react-dom](https://github.com/Rel1cx/eslint-react/tree/main/packages/plugins/eslint-plugin-react-dom) for React-specific lint rules:
+Pokémon and all related names, characters, designs, artwork, sprites and trademarks belong to their respective rights holders.
 
-```js
-// eslint.config.js
-import reactX from 'eslint-plugin-react-x'
-import reactDom from 'eslint-plugin-react-dom'
+ChakaDex is not affiliated with, endorsed by, sponsored by or officially associated with Nintendo, Creatures Inc., GAME FREAK inc. or The Pokémon Company.
 
-export default defineConfig([
-  globalIgnores(['dist']),
-  {
-    files: ['**/*.{ts,tsx}'],
-    extends: [
-      // Other configs...
-      // Enable lint rules for React
-      reactX.configs['recommended-typescript'],
-      // Enable lint rules for React DOM
-      reactDom.configs.recommended,
-    ],
-    languageOptions: {
-      parserOptions: {
-        project: ['./tsconfig.node.json', './tsconfig.app.json'],
-        tsconfigRootDir: import.meta.dirname,
-      },
-      // other options...
-    },
-  },
-])
-```
+For further information, visit the [Disclaimer & Attribution](https://chakadex.vercel.app/disclaimer) page.
+
+Intellectual property concerns may be reported through GitHub Issues.
+
+## Copyright
+
+Copyright © 2026 ChakaDex contributors. All rights reserved.
+
+The original source code is proprietary and is not released under an open source licence. See [LICENSE](./LICENSE) for details.
+
+Third-party intellectual property and software remain subject to their respective rights and licences.
