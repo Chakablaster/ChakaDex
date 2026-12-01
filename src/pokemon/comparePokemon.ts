@@ -1,4 +1,4 @@
-import type { Pokemon } from '../types/pokemon'
+import type { Pokemon } from './pokemon'
 
 export type NumberComparison = 'higher' | 'lower' | 'match'
 export type TypeComparison = 'match' | 'partial' | 'none'
