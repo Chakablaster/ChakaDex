@@ -9,12 +9,12 @@ function StatusPanel({ title, message, loading, onRetry }: StatusPanelProps) {
   return (
     <section
       role={loading ? 'status' : 'alert'}
-      className="mx-auto flex w-full max-w-xl flex-col items-center gap-4 rounded-2xl border border-slate-800 bg-slate-900 p-5 text-center sm:p-8"
+      className="mx-auto flex w-full max-w-xl flex-col items-center gap-4 rounded-2xl border border-line bg-surface p-5 text-center sm:p-8"
     >
       {loading && (
         <span
           aria-hidden="true"
-          className="size-8 animate-spin rounded-full border-4 border-slate-700 border-t-blue-500 motion-reduce:animate-none"
+          className="size-8 animate-spin rounded-full border-4 border-line border-t-accent motion-reduce:animate-none"
         />
       )}
 
@@ -23,7 +23,7 @@ function StatusPanel({ title, message, loading, onRetry }: StatusPanelProps) {
       </h2>
 
       {message && (
-        <p className="wrap-anywhere text-sm text-slate-400">
+        <p className="wrap-anywhere text-sm text-muted">
           {message}
         </p>
       )}
@@ -32,7 +32,7 @@ function StatusPanel({ title, message, loading, onRetry }: StatusPanelProps) {
         <button
           type="button"
           onClick={onRetry}
-          className="w-full rounded-xl bg-blue-600 px-4 py-3 font-semibold hover:bg-blue-500"
+          className="w-full rounded-xl bg-accent px-4 py-3 font-semibold text-primary hover:bg-accent/85"
         >
           Try again
         </button>
